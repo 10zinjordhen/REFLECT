@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REFLECT</title>
+
+<style>
+:root {
+  --emerald: #00d89a;
+  --teal: #39f4dd;
+  --white: #effffb;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--white);
+  font-family: "Avenir Next", "Helvetica Neue",
+               -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ALWAYS-VISIBLE AURORA */
+
+#orb-container {
+  position: absolute;
+  top: 28px;
+  left: 28px;
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+
+#orb-motion {
+  width: 55px;
+  height: 55px;
+  transform: scale(1);
+  will-change: transform, filter;
+}
+
+#orb {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 48% 52% 56% 44%;
+
+  background: radial-gradient(
+    ellipse at 30% 25%,
+    #ffffff 0%,
+    #c5fff0 13%,
+    #52f5cb 31%,
+    #00c99d 55%,
+    #006e62 79%,
+    #003b35 100%
+  );
+
+  box-shadow:
+    0 0 14px #42ffd599,
+    0 0 30px #00dca355,
+    0 0 48px #00bfa533;
+
+  animation: liquid 5s ease-in-out infinite;
+}
+
+#orb::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 60% 40% 45% 55%;
+
+  background: radial-gradient(
+    ellipse at 70% 75%,
+    #ffffffbb,
+    #00ffcc66 35%,
+    transparent 70%
+  );
+
+  animation: swirl 4s ease-in-out infinite alternate;
+}
+
+#orb::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle at 25% 20%,
+    #ffffffaa,
+    transparent 50%
+  );
+
+  filter: blur(4px);
+}
+
+@keyframes liquid {
+  0%,100% {
+    transform: rotate(0deg);
+    border-radius: 48% 52% 56% 44%;
+  }
+
+  33% {
+    transform: rotate(12deg);
+    border-radius: 60% 40% 45% 55%;
+  }
+
+  66% {
+    transform: rotate(-12deg);
+    border-radius: 40% 60% 55% 45%;
+  }
+}
+
+@keyframes swirl {
+  from { transform: rotate(-35deg) scale(.85); }
+  to { transform: rotate(70deg) scale(1.12); }
+}
+
+/* CENTER INFORMATION */
+
+#information {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 35px 110px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity .55s ease;
+  pointer-events: none;
+}
+
+#information.visible {
+  opacity: 1;
+}
+
+#icon {
+  width: 70px;
+  height: 70px;
+  color: #d9fff5;
+}
+
+#icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#primary {
+  font-size: clamp(46px, 7.5vw, 90px);
+  font-weight: 500;
+  letter-spacing: .035em;
+  line-height: 1.15;
+}
+
+#secondary {
+  font-size: clamp(23px, 3.2vw, 34px);
+  font-weight: 500;
+  letter-spacing: .12em;
+  color: #b5dcd3;
+}
+
+#secondary:empty {
+  display: none;
+}
+
+#secondary { scrollbar-width: none; }
+#secondary::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #orb, #orb::before {
+    animation: none;
+  }
+  #information {
+    transition: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="orb-container">
+  <div id="orb-motion">
+    <div id="orb"></div>
+  </div>
+</div>
+
+<div id="information">
+  <div id="icon"></div>
+  <div id="primary"></div>
+  <div id="secondary"></div>
+</div>
+
+<script>
+const motion = document.getElementById("orb-motion");
+const information = document.getElementById("information");
+const icon = document.getElementById("icon");
+const primary = document.getElementById("primary");
+const secondary = document.getElementById("secondary");
+
+const icons = {
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  cloud: '<path d="M7 18h11a4 4 0 0 0 .3-8A6.5 6.5 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>',
+  rain: '<path d="M7 15h11a4 4 0 0 0 .3-8A6.5 6.5 0 0 0 6 8a3.5 3.5 0 0 0 1 7zM8 18l-1 3m6-3-1 3m6-3-1 3"/>',
+  snow: '<path d="M12 2v20M4 6l16 12M20 6 4 18M9 5l3-3 3 3M9 19l3 3 3-3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h4m-4 4h8"/>'
+};
+
+function svg(name) {
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+         (icons[name] || icons.clock) + '</svg>';
+}
+
+let previousEvent = "";
+let lastReminderListVersion = Number.NaN;
+let hideTimer;
+let targetLevel = 0;
+let smoothLevel = 0;
+let lastUpdate = performance.now();
+
+function show(symbol, main, sub = "", duration = 6500) {
+  secondary.style.whiteSpace = "normal";
+  secondary.style.letterSpacing = "";
+  secondary.style.lineHeight = "";
+  secondary.style.fontSize = "";
+  secondary.style.maxHeight = "";
+  secondary.style.overflowY = "";
+  icon.innerHTML = svg(symbol);
+  primary.textContent = main;
+  secondary.textContent = sub;
+
+  information.classList.add("visible");
+
+  clearTimeout(hideTimer);
+
+  hideTimer = setTimeout(() => {
+    information.classList.remove("visible");
+  }, duration);
+}
+
+function displayInformation(state) {
+  const focus = String(state.focus || "").toLowerCase();
+  const message = String(state.message || "");
+
+  const time = message.match(
+    /\b\d{1,2}:\d{2}\s*(?:a\.?m\.?|p\.?m\.?)?/i
+  );
+
+  if (/weather|forecast/.test(focus)) {
+    const temperature = message.match(
+      /-?\d+(?:\.\d+)?\s*(?:°\s*[FC]?|degrees?\s*(?:fahrenheit|celsius)?)/i
+    );
+
+    const condition = message.match(
+      /partly cloudy|sunny|cloudy|clear|rainy|raining|snowy|snowing|windy|foggy|overcast|stormy/i
+    );
+
+    const c = condition ? condition[0].toLowerCase() : "";
+
+    const symbol = /rain|storm/.test(c) ? "rain" :
+                   /snow/.test(c) ? "snow" :
+                   /cloud|fog|overcast/.test(c) ? "cloud" :
+                   "sun";
+
+    const temp = temperature
+      ? temperature[0]
+          .replace(/degrees?\s*(?:fahrenheit|celsius)?/i, "°")
+          .replace(/\s/g, "")
+      : state.temperature != null
+        ? state.temperature + "°"
+        : "WEATHER";
+
+    show(symbol, temp, condition ? condition[0].toUpperCase() : "");
+    return;
+  }
+
+  if (/date/.test(focus)) {
+    const now = new Date();
+
+    const weekday = now.toLocaleDateString("en-US", {
+      weekday: "long"
+    }).toUpperCase();
+
+    const fullDate = now.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric"
+    }).toUpperCase();
+
+    show("calendar", weekday, fullDate);
+    return;
+  }
+
+  if (/clock|time/.test(focus)) {
+    const currentTime = new Date().toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit"
+    });
+
+    show("clock", time ? time[0] : currentTime);
+    return;
+  }
+
+  if (/reminder/.test(focus)) {
+    // Listing is identified by how Python begins its spoken response, NOT by
+    // words that happen to appear inside a reminder title (e.g. "set", "delete").
+    const spoken = message.trim();
+    const listing = /^you have \d+ reminders?\b|^you (?:don['’]t|do not) have any\b/i.test(spoken);
+    const label = listing ? "REMINDERS"
+      : /^(?:deleted|removed|cancelled|canceled|all your reminders have been deleted)/i.test(spoken)
+      ? "REMOVED"
+      : /^(?:moved|changed|rescheduled|renamed|updated)/i.test(spoken)
+      ? "UPDATED"
+      : /^reminder set\b/i.test(spoken)
+      ? "REMINDER SET"
+      : "REMINDERS";
+
+    if (label === "REMINDERS") {
+      // The Python assistant reads ALL saved reminders, including ones whose
+      // due time has passed. Show that same list instead of filtering it out.
+      const saved = (Array.isArray(state.reminders) ? state.reminders : [])
+        .filter(item => item && item.text && item.due)
+        .slice()
+        .sort((a, b) => new Date(a.due) - new Date(b.due));
+
+      const lines = saved.map((item, i) => {
+        const due = new Date(item.due);
+        const validDate = !Number.isNaN(due.getTime());
+        const when = validDate
+          ? due.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
+            ", " + due.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+          : String(item.due);
+        return `${i + 1}. ${item.text} — ${when}`;
+      });
+
+      show("bell", saved.length ? `REMINDERS (${saved.length})` : "NO SAVED REMINDERS",
+           lines.join("\n"), 20000);
+
+      secondary.style.whiteSpace = "pre-line";
+      secondary.style.letterSpacing = ".01em";
+      secondary.style.lineHeight = "1.32";
+      secondary.style.fontSize = saved.length > 9 ? "16px" : saved.length > 5 ? "19px" : "23px";
+      secondary.style.maxHeight = "53vh";
+      secondary.style.overflowY = "auto";
+    } else {
+      show("bell", label, time ? time[0] : "");
+    }
+
+    return;
+  }
+
+  if (/class|schedule|calendar/.test(focus)) {
+    show("calendar", time ? time[0] : "SCHEDULE");
+  }
+}
+
+/* ACTUAL MICROPHONE-DRIVEN ANIMATION */
+
+function animate(now) {
+  const elapsed = Math.min((now - lastUpdate) / 1000, .1);
+  lastUpdate = now;
+
+  const smoothing = targetLevel > smoothLevel ? 14 : 5;
+  const alpha = 1 - Math.exp(-smoothing * elapsed);
+
+  smoothLevel += (targetLevel - smoothLevel) * alpha;
+
+  const breathing = Math.sin(now / 850) * .035;
+  const scale = 1 + breathing + smoothLevel * .55;
+
+  motion.style.transform = `scale(${scale})`;
+
+  const brightness = 1 + smoothLevel * .55;
+  motion.style.filter = `brightness(${brightness})`;
+
+  requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);
+
+async function updateDashboard() {
+  try {
+    const response = await fetch("/status", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      targetLevel = 0;
+      return;
+    }
+
+    const state = await response.json();
+
+    const rawLevel = Number(state.mic_level) || 0;
+    targetLevel = Math.max(0, Math.min(1, rawLevel));
+
+    const event = JSON.stringify([
+      state.focus,
+      state.message,
+      state.speaking
+    ]);
+
+    // The backend signals explicit list requests with a revision number.
+    // This does not depend on audio playback, which can complete quickly or fail.
+    const listVersion = Number(state.reminder_list_version) || 0;
+    if (!Number.isNaN(lastReminderListVersion) && listVersion !== lastReminderListVersion) {
+      displayInformation({ ...state, focus: "reminders",
+        message: `You have ${Array.isArray(state.reminders) ? state.reminders.length : 0} reminders.` });
+    } else if (state.speaking && event !== previousEvent) {
+      displayInformation(state);
+    }
+    lastReminderListVersion = listVersion;
+    previousEvent = event;
+
+  } catch (error) {
+    targetLevel = 0;
+  }
+}
+
+setInterval(updateDashboard, 100);
+updateDashboard();
+</script>
+
+</body>
+</html>
